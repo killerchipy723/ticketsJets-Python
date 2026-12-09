@@ -1,0 +1,15 @@
+# --- PyInstaller ---
+build/
+dist/
+*.spec
+
+# --- Caché de Python ---
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# --- Archivos del Sistema / Logs temporales ---
+sistema.log
+.DS_Store
+Thumbs.db
