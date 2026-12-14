@@ -1,25 +1,34 @@
-from dbutils.pooled_db import PooledDB
+# database/conexion.py
 import pymysql
+from dbutils.pooled_db import PooledDB
+from config import DB_CFG, conectar as conectar_config, logger, pool as config_pool
 
-# Creamos el Pool una sola vez al cargar el módulo
-pool = PooledDB(
-    creator=pymysql,  # Driver que estás usando
-    maxconnections=30,  # Máximo de conexiones abiertas simultáneas (para tus 20+ cajas)
-    mincached=5,  # Mantiene al menos 5 conexiones vivas listas para usar
-    maxcached=10,  # Máximo de conexiones inactivas en espera
-    blocking=True,  # Si se acaban las 30, la caja espera unos milisegundos a que se libere una
-    host="localhost",
-    user="root",
-    password="admin123",
-    database="inclub_offline",
-    autocommit=False,  # Mantener control manual de transacciones
-)
+pool = config_pool
 
 
 def conectar():
-    """
-    Devuelve una conexión desde el Pool.
-    Para tus modelos e interfaces, esta función hace exactamente lo mismo que antes:
-    retorna una conexión con .cursor(), .commit(), .close(), etc.
-    """
+    """Devuelve una conexión desde el pool configurado en config.py."""
+    global pool
+    if pool is not None:
+        return conectar_config()
+
+    # Respaldo por si el pool principal no se inicializó al importar config.py
+    pool = PooledDB(
+        creator=pymysql,
+        maxconnections=int(DB_CFG.get("maxconnections", 30)),
+        mincached=int(DB_CFG.get("mincached", 5)),
+        maxcached=int(DB_CFG.get("maxcached", 10)),
+        blocking=True,
+        host=DB_CFG.get("host", "192.168.1.34"),
+        port=int(DB_CFG.get("port", 3306)),
+        user=DB_CFG.get("user", "inclub"),
+        password=DB_CFG.get("password", "inclub123"),
+        database=DB_CFG.get("dbname", "inclub_offline"),
+        autocommit=False,
+        charset="utf8mb4",
+        connect_timeout=int(DB_CFG.get("connect_timeout", 5)),
+    )
+    logger.info(
+        f"Pool MySQL (conexion.py) -> {DB_CFG.get('host')}:{DB_CFG.get('port')}/{DB_CFG.get('dbname')}"
+    )
     return pool.connection()

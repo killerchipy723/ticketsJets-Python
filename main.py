@@ -1,11 +1,13 @@
+# main.py
 import os
 import subprocess
+import sys
 import tkinter as tk
 from datetime import datetime
 from tkinter import messagebox, ttk
-
-# EN MAIN.PY - LÍNEA 7
-from database.cerrarCaja import cerrar_caja_bd, obtener_datos_cierre_caja  #  CORRECTO
+from PIL import Image, ImageTk
+from config import obtener_carpeta_recursos
+from database.cerrarCaja import cerrar_caja_bd, obtener_datos_cierre_caja
 from database.ventas import (
     agregar_al_carrito,
     carrito,
@@ -17,11 +19,11 @@ from database.ventas import (
     obtener_total_carrito,
     registrar_venta,
 )
-from reports.impresion import imprimir_ticket_silencioso
+from reports.impresion import (
+    imprimir_ticket_cierre_silencioso,
+    imprimir_ticket_silencioso,
+)
 from sesion import Sesion
-
-
-from reports.impresion import imprimir_ticket_cierre_silencioso
 
 # Referencias globales UI
 ventana = None
@@ -31,12 +33,26 @@ lbl_recaudacion_val = None
 frame_lista_carrito = None
 
 # Variables de Tipo de Pago e Insumos UI
-var_tipo_pago = None  # "SIMPLE" o "COMBINADO"
-combo_modo_simple = None  # Combobox para seleccionar método en Pago Simple
-modos_pago_cache = []  # Lista cacheada de modos de pago
+var_tipo_pago = None
+combo_modo_simple = None
+modos_pago_cache = []
 
 # Cargar catálogo de productos
 productos_bebidas = obtener_productos()
+
+
+def _aplicar_icono(win):
+    base_rec = obtener_carpeta_recursos()
+    ruta_ico = os.path.join(base_rec, "icono.ico")
+    if not os.path.exists(ruta_ico):
+        ruta_ico = os.path.join(
+            base_rec, "static", "img", "logoJetSmall.ico"
+        )
+    if os.path.exists(ruta_ico):
+        try:
+            win.iconbitmap(ruta_ico)
+        except tk.TclError:
+            pass
 
 
 # ==========================================================
@@ -142,13 +158,6 @@ def salir_quiosco(event=None):
             ventana.destroy()
 
 
-from database.cerrarCaja import cerrar_caja_bd, obtener_datos_cierre_caja
-from reports.impresion import imprimir_ticket_cierre_silencioso
-
-
-# main.py
-
-
 def solicitar_cierre_caja():
     info_sesion = obtener_datos_sesion_actual()
     idjornada = info_sesion.get("idjornada")
@@ -156,37 +165,46 @@ def solicitar_cierre_caja():
     operador = info_sesion.get("operador", "OPERADOR")
 
     if not idjornada or not idpunto:
-        messagebox.showwarning("Cierre de Caja", "No hay una caja o jornada activa registrada.")
+        messagebox.showwarning(
+            "Cierre de Caja", "No hay una caja o jornada activa registrada."
+        )
         return
 
-    # Sin el parámetro 'parent', evitas que falle si la ventana se destruyó previamente
     if not messagebox.askyesno(
         "Confirmar Cierre de Caja",
-        "¿Está seguro de que desea cerrar la caja actual?\n\nSe imprimirá el resumen y finalizará la sesión."
+        "¿Está seguro de que desea cerrar la caja actual?\n\nSe imprimirá el resumen y finalizará la sesión.",
     ):
         return
 
     datos_cierre, error = obtener_datos_cierre_caja(idjornada, idpunto)
     if error or not datos_cierre:
-        messagebox.showerror("Error", f"No se pudieron obtener los datos de la caja: {error}")
+        messagebox.showerror(
+            "Error", f"No se pudieron obtener los datos de la caja: {error}"
+        )
         return
 
     exito, msj = cerrar_caja_bd(idjornada, idpunto)
 
     if exito:
         imprimir_ticket_cierre_silencioso(datos_cierre, operador_nombre=operador)
-        messagebox.showinfo("Caja Cerrada", "La caja se cerró y el ticket fue impreso con éxito.")
+        messagebox.showinfo(
+            "Caja Cerrada", "La caja se cerró y el ticket fue impreso con éxito."
+        )
 
-        # Ocultamos y destruimos de forma segura
         try:
             ventana.withdraw()
             ventana.destroy()
         except Exception:
             pass
 
-        subprocess.Popen(["python", "login.py"])
+        if getattr(sys, "frozen", False):
+            subprocess.Popen([sys.executable])
+        else:
+            subprocess.Popen([sys.executable, "login.py"])
     else:
         messagebox.showerror("Error", msj)
+
+
 # ==========================================================
 # VENTANA DE COBRO MODAL (PAGO COMBINADO O CORTESÍA)
 # ==========================================================
@@ -208,8 +226,8 @@ def abrir_ventana_cobro_combinado():
     win_cobro.configure(bg="#11111b")
     win_cobro.grab_set()
     win_cobro.resizable(False, False)
+    _aplicar_icono(win_cobro)
 
-    # Centrar la ventana
     win_cobro.update_idletasks()
     x = (win_cobro.winfo_screenwidth() // 2) - (520 // 2)
     y = (win_cobro.winfo_screenheight() // 2) - (620 // 2)
@@ -454,7 +472,6 @@ def procesar_cobro():
         )
         return
 
-    # Si la opción elegida es PAGO COMBINADO, abrimos la ventana modal
     if var_tipo_pago and var_tipo_pago.get() == "COMBINADO":
         abrir_ventana_cobro_combinado()
         return
@@ -558,6 +575,7 @@ def iniciar_sistema():
     ventana.title("TicketsJets - Módulo de Ventas")
     ventana.attributes("-fullscreen", True)
     ventana.configure(bg="#11111b")
+    _aplicar_icono(ventana)
 
     # Atajos de Teclado
     ventana.bind("<Escape>", salir_quiosco)
@@ -585,21 +603,32 @@ def iniciar_sistema():
     header.pack(fill="x")
     header.pack_propagate(False)
 
-    DIRECTORIO_BASE = os.path.dirname(os.path.abspath(__file__))
-    RUTA_PNG = os.path.join(DIRECTORIO_BASE, "icono.png")
+    base_rec = obtener_carpeta_recursos()
+    RUTA_PNG = os.path.join(base_rec, "icono.png")
+    if not os.path.exists(RUTA_PNG):
+        RUTA_PNG = os.path.join(base_rec, "static", "img", "logoJetSmall.png")
 
-    # Logo / Isotipo
     if os.path.exists(RUTA_PNG):
-        ventana.img_marca = tk.PhotoImage(file=RUTA_PNG)
-        lbl_marca = tk.Label(
-            header,
-            text=" TicketsJets",
-            image=ventana.img_marca,
-            compound="left",
-            font=("Segoe UI", 20, "bold"),
-            bg=COLOR_HEADER_BG,
-            fg="white",
-        )
+        try:
+            img_raw = Image.open(RUTA_PNG).resize((40, 40), Image.Resampling.LANCZOS)
+            ventana.img_marca = ImageTk.PhotoImage(img_raw)
+            lbl_marca = tk.Label(
+                header,
+                text=" TicketsJets",
+                image=ventana.img_marca,
+                compound="left",
+                font=("Segoe UI", 20, "bold"),
+                bg=COLOR_HEADER_BG,
+                fg="white",
+            )
+        except Exception:
+            lbl_marca = tk.Label(
+                header,
+                text="TicketsJets",
+                font=("Segoe UI", 20, "bold"),
+                bg=COLOR_HEADER_BG,
+                fg="white",
+            )
     else:
         lbl_marca = tk.Label(
             header,
@@ -696,27 +725,61 @@ def iniciar_sistema():
     lbl_sec_bebidas = tk.Label(
         panel_izquierdo,
         text="Catálogo de Bebidas Disponibles",
-        font=("Segoe UI", 16, "bold"),
+        font=("Segoe UI", 15, "bold"),
         fg=TEXT_LIGHT,
         bg=COLOR_MAIN_BG,
         anchor="w",
     )
-    lbl_sec_bebidas.pack(fill="x", pady=(0, 10))
+    lbl_sec_bebidas.pack(fill="x", pady=(0, 8))
 
-    grid_productos = tk.Frame(panel_izquierdo, bg=COLOR_MAIN_BG)
-    grid_productos.pack(side="top", fill="both", expand=True)
+    contenedor_catalogo = tk.Frame(panel_izquierdo, bg=COLOR_MAIN_BG)
+    contenedor_catalogo.pack(fill="both", expand=True)
 
-    for col in range(5):
+    canvas_prod = tk.Canvas(
+        contenedor_catalogo, bg=COLOR_MAIN_BG, highlightthickness=0
+    )
+    scroll_prod = ttk.Scrollbar(
+        contenedor_catalogo, orient="vertical", command=canvas_prod.yview
+    )
+    grid_productos = tk.Frame(canvas_prod, bg=COLOR_MAIN_BG)
+
+    win_prod_id = canvas_prod.create_window(
+        (0, 0), window=grid_productos, anchor="nw"
+    )
+    canvas_prod.configure(yscrollcommand=scroll_prod.set)
+
+    def _ajustar_ancho_grid(event):
+        canvas_prod.itemconfig(win_prod_id, width=event.width)
+
+    def _actualizar_scroll_prod(event):
+        canvas_prod.configure(scrollregion=canvas_prod.bbox("all"))
+
+    canvas_prod.bind("<Configure>", _ajustar_ancho_grid)
+    grid_productos.bind("<Configure>", _actualizar_scroll_prod)
+
+    def _scroll_rueda(event):
+        if canvas_prod.winfo_exists():
+            canvas_prod.yview_scroll(int(-1 * (event.delta / 120)), "units")
+
+    canvas_prod.bind("<MouseWheel>", _scroll_rueda)
+    grid_productos.bind("<MouseWheel>", _scroll_rueda)
+
+    canvas_prod.pack(side="left", fill="both", expand=True)
+    scroll_prod.pack(side="right", fill="y")
+
+    columnas_grid = 8
+    for col in range(columnas_grid):
         grid_productos.columnconfigure(col, weight=1, uniform="grupo_bebidas")
-    for fila in range(5):
-        grid_productos.rowconfigure(fila, weight=1, uniform="grupo_bebidas")
+
+    total_filas = max(
+        6, (len(productos_bebidas) + columnas_grid - 1) // columnas_grid
+    )
+    for fila in range(total_filas):
+        grid_productos.rowconfigure(fila, weight=0, minsize=72)
 
     for indice, prod in enumerate(productos_bebidas):
-        if indice >= 25:
-            break
-
-        fila = indice // 5
-        columna = indice % 5
+        fila = indice // columnas_grid
+        columna = indice % columnas_grid
 
         card = tk.Frame(
             grid_productos,
@@ -725,36 +788,36 @@ def iniciar_sistema():
             highlightthickness=1,
             cursor="hand2",
         )
-        card.grid(row=fila, column=columna, padx=4, pady=4, sticky="nsew")
+        card.grid(row=fila, column=columna, padx=3, pady=3, sticky="nsew")
 
         lbl_pname = tk.Label(
             card,
             text=prod["nombre"],
-            font=("Segoe UI", 10, "bold"),
+            font=("Segoe UI", 8, "bold"),
             fg=TEXT_LIGHT,
             bg=COLOR_CARD_BG,
-            wraplength=100,
+            wraplength=95,
             justify="center",
             cursor="hand2",
         )
-        lbl_pname.pack(expand=True, fill="both", padx=4, pady=(6, 2))
+        lbl_pname.pack(expand=True, fill="both", padx=3, pady=(4, 1))
 
         lbl_pprice = tk.Label(
             card,
             text=f"${prod['importe']}",
-            font=("Segoe UI", 11, "bold"),
+            font=("Segoe UI", 9, "bold"),
             fg="#a6e3a1",
             bg=COLOR_CARD_BG,
             cursor="hand2",
         )
-        lbl_pprice.pack(expand=True, fill="both", padx=4, pady=(0, 6))
+        lbl_pprice.pack(expand=True, fill="both", padx=3, pady=(0, 4))
 
         def on_click(e, p=prod):
             ejecutar_agregar_producto(p)
 
-        card.bind("<Button-1>", on_click)
-        lbl_pname.bind("<Button-1>", on_click)
-        lbl_pprice.bind("<Button-1>", on_click)
+        for w in (card, lbl_pname, lbl_pprice):
+            w.bind("<Button-1>", on_click)
+            w.bind("<MouseWheel>", _scroll_rueda)
 
     # --- PANEL DERECHO: CARRITO Y OPCIONES DE PAGO ---
     panel_derecho = tk.Frame(
@@ -917,7 +980,6 @@ def iniciar_sistema():
     status_bar.pack(side="bottom", fill="x")
     status_bar.pack_propagate(False)
 
-    # Sección Izquierda: Atajos de teclado rápidos
     frame_atajos = tk.Frame(status_bar, bg="#212529")
     frame_atajos.pack(side="left", padx=15)
 
@@ -938,7 +1000,6 @@ def iniciar_sistema():
             font=("Segoe UI", 9, "bold"),
         ).pack(side="left", padx=8)
 
-    # Sección Centro / Derecha: Reloj en vivo y Servidor
     lbl_reloj = tk.Label(
         status_bar,
         text="",
@@ -957,7 +1018,6 @@ def iniciar_sistema():
     )
     lbl_servidor.pack(side="right", padx=15)
 
-    # Iniciar ciclos y sincronizar datos reales
     actualizar_reloj()
     actualizar_interfaz_carrito()
     actualizar_recaudacion_ui()

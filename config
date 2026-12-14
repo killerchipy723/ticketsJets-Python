@@ -1,0 +1,21 @@
+{
+    "database": {
+        "host": "192.168.1.34",
+        "port": 3306,
+        "user": "inclub",
+        "password": "inclub123",
+        "dbname": "inclub_offline",
+        "maxconnections": 30,
+        "mincached": 5,
+        "maxcached": 10
+    },
+    "impresoras": {
+        "impresora_tickets": "DEFAULT",
+        "impresora_reportes": "PDF_Printer",
+        "impresion_silenciosa": false
+    },
+    "general": {
+        "nombre_sucursal": "Boletería Principal",
+        "modo_debug": false
+    }
+}

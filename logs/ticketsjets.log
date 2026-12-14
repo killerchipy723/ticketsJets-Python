@@ -1,0 +1,19 @@
+2026-12-13 19:45:49 [ERROR] TicketsJets: No se pudo inicializar el pool MySQL al arrancar: (2003, "Can't connect to MySQL server on '192.168.100.11' (timed out)")
+2026-12-13 20:16:56 [ERROR] TicketsJets: No se pudo inicializar el pool MySQL al arrancar: (2003, "Can't connect to MySQL server on '192.168.100.11' (timed out)")
+2026-12-13 20:19:15 [ERROR] TicketsJets: No se pudo inicializar el pool MySQL al arrancar: (2003, "Can't connect to MySQL server on '192.168.100.11' (timed out)")
+2026-12-13 20:19:46 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:04:58 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:11:29 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:15:33 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:39:23 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:40:32 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:43:02 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:44:47 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:45:26 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:46:06 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:48:58 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:49:03 [WARNING] TicketsJets: Fallo en inicio de sesión ('caja10'): Este equipo (MAC: F4:B5:20:73:F5:72) no está habilitado como punto de venta.
+2026-12-13 21:49:30 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:50:09 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline
+2026-12-13 21:50:14 [WARNING] TicketsJets: Fallo en inicio de sesión ('caja10'): El punto de venta no tiene un estado asignado para la jornada actual.
+2026-12-13 21:50:41 [INFO] TicketsJets: Pool MySQL inicializado -> 192.168.1.34:3306/inclub_offline

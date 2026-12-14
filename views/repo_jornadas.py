@@ -1,6 +1,8 @@
 # views/repo_jornadas.py
+import os
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import filedialog, messagebox, ttk
+from config import obtener_carpeta_recursos
 from database.repo_jornadas_db import ModelReportesJornadas
 from utils.impresion_reportes import GeneradorReportes
 
@@ -22,6 +24,39 @@ BTN_SUCCESS = "#198754"
 BTN_INFO = "#0dcaf0"
 
 
+def _obtener_ruta_icono() -> str | None:
+    base = obtener_carpeta_recursos()
+    for ruta in (
+        os.path.join(base, "icono.ico"),
+        os.path.join(base, "static", "img", "logoJetSmall.ico"),
+    ):
+        if os.path.exists(ruta):
+            return ruta
+    return None
+
+
+def _aplicar_icono_ventana(ventana: tk.Misc) -> None:
+    ruta_ico = _obtener_ruta_icono()
+    if not ruta_ico:
+        return
+
+    def _set_ico():
+        try:
+            ventana.iconbitmap(ruta_ico)
+        except Exception:
+            pass
+        try:
+            ventana.wm_iconbitmap(ruta_ico)
+        except Exception:
+            pass
+
+    _set_ico()
+    try:
+        ventana.after(15, _set_ico)
+    except Exception:
+        pass
+
+
 class VistaRepoJornadas(tk.Frame):
 
     def __init__(self, parent):
@@ -41,7 +76,7 @@ class VistaRepoJornadas(tk.Frame):
             font=("Segoe UI", 14, "bold"),
             fg=TEXT_LIGHT,
             bg=COLOR_MAIN_BG,
-            anchor="w"
+            anchor="w",
         )
         lbl_titulo.pack(fill="x", pady=(0, 10))
 
@@ -64,37 +99,49 @@ class VistaRepoJornadas(tk.Frame):
 
         self.cargar_combos()
 
+    def _aplicar_icono_a_modal_reciente(self):
+        """Aplica el ícono de TicketsJets al Toplevel hijo recién abierto."""
+        def _buscar_y_aplicar():
+            top_raiz = self.winfo_toplevel()
+            for hijo in reversed(top_raiz.winfo_children()):
+                if isinstance(hijo, tk.Toplevel) and hijo.winfo_exists():
+                    _aplicar_icono_ventana(hijo)
+                    break
+
+        _buscar_y_aplicar()
+        self.after(20, _buscar_y_aplicar)
+
     def cargar_combos(self):
         jornadas = ModelReportesJornadas.obtener_jornadas()
         self.dict_jornadas = {
             f"{j[1] if isinstance(j, tuple) else j['nombre']} (ID: {j[0] if isinstance(j, tuple) else j['idjornada']})": (
-                j[0] if isinstance(j, tuple) else j['idjornada']
+                j[0] if isinstance(j, tuple) else j["idjornada"]
             )
             for j in jornadas
         }
 
-        self.cmb_resumen_jornada['values'] = list(self.dict_jornadas.keys())
+        self.cmb_resumen_jornada["values"] = list(self.dict_jornadas.keys())
         if self.dict_jornadas:
             self.cmb_resumen_jornada.current(0)
             self.filtrar_resumen()
 
-        self.cmb_det_jornada['values'] = ["Todas"] + list(self.dict_jornadas.keys())
+        self.cmb_det_jornada["values"] = ["Todas"] + list(self.dict_jornadas.keys())
         self.cmb_det_jornada.current(0)
 
         cajas = ModelReportesJornadas.obtener_puntos_venta()
         self.dict_cajas = {
-            c[1] if isinstance(c, tuple) else c['nombre']: c[0] if isinstance(c, tuple) else c['idpunto']
+            c[1] if isinstance(c, tuple) else c["nombre"]: c[0] if isinstance(c, tuple) else c["idpunto"]
             for c in cajas
         }
-        self.cmb_det_caja['values'] = ["Todas"] + list(self.dict_cajas.keys())
+        self.cmb_det_caja["values"] = ["Todas"] + list(self.dict_cajas.keys())
         self.cmb_det_caja.current(0)
 
         productos = ModelReportesJornadas.obtener_productos()
         self.dict_prods = {
-            p[1] if isinstance(p, tuple) else p['nombre']: p[0] if isinstance(p, tuple) else p['idproductos']
+            p[1] if isinstance(p, tuple) else p["nombre"]: p[0] if isinstance(p, tuple) else p["idproductos"]
             for p in productos
         }
-        self.cmb_det_prod['values'] = ["Todos"] + list(self.dict_prods.keys())
+        self.cmb_det_prod["values"] = ["Todos"] + list(self.dict_prods.keys())
         self.cmb_det_prod.current(0)
 
     # =========================================================================
@@ -184,8 +231,8 @@ class VistaRepoJornadas(tk.Frame):
             self.tree_resumen.delete(item)
 
         for row in self.resumen_datos:
-            punto = row[0] if isinstance(row, tuple) else row['punto']
-            tot = row[1] if isinstance(row, tuple) else row['total']
+            punto = row[0] if isinstance(row, tuple) else row["punto"]
+            tot = row[1] if isinstance(row, tuple) else row["total"]
             self.tree_resumen.insert("", "end", values=(punto, f"${tot:,.2f}"))
 
         self.lbl_resumen_total.config(text=f"TOTAL GENERAL: ${self.resumen_total:,.2f}")
@@ -240,7 +287,7 @@ class VistaRepoJornadas(tk.Frame):
         columnas = ["Punto de Venta / Caja", "Total Recaudado"]
         tabla_clean = [
             (
-                r[0] if isinstance(r, tuple) else r['punto'],
+                r[0] if isinstance(r, tuple) else r["punto"],
                 f"${float(r[1] if isinstance(r, tuple) else r['total']):,.2f}",
             )
             for r in (self.resumen_datos or [])
@@ -286,6 +333,7 @@ class VistaRepoJornadas(tk.Frame):
             messagebox.showerror("Error", msj, parent=self)
 
     def abrir_modal_exportar_pdf(self):
+        self.after(10, self._aplicar_icono_a_modal_reciente)
         GeneradorReportes.abrir_modal_dos_opciones(
             parent=self,
             titulo_ventana="Exportar PDF A4 - TicketsJets",
@@ -344,56 +392,57 @@ class VistaRepoJornadas(tk.Frame):
         return cajas_enriquecidas
 
     def _ejecutar_imprimir_80mm(self, detallado=False):
-      txt_jornada = self.cmb_resumen_jornada.get()
-      idjornada = self.dict_jornadas.get(txt_jornada)
+        txt_jornada = self.cmb_resumen_jornada.get()
+        idjornada = self.dict_jornadas.get(txt_jornada)
 
-      resumen_rows, jornada_nombre, total_gen = (
-          ModelReportesJornadas.obtener_resumen_cajas(idjornada)
-      )
-
-      if not resumen_rows:
-        messagebox.showwarning(
-            "Atención",
-            "No se encontraron datos de recaudación para esta jornada.",
-            parent=self,
-        )
-        return
-
-      resumen_cajas = []
-      for row in resumen_rows:
-        punto = row[0] if isinstance(row, tuple) else row.get("punto", "Caja")
-        tot_caja = float(
-            (row[1] if isinstance(row, tuple) else row.get("total", 0.0))
-            or 0.0
-        )
-        resumen_cajas.append({
-            "caja": str(punto),
-            "operador": "N/A",
-            "cant_productos": 0,
-            "pagos": {},
-            "total_caja": tot_caja,
-        })
-
-      if detallado:
-        resumen_cajas = self._enriquecer_cajas_con_detalle(
-            idjornada, resumen_cajas
+        resumen_rows, jornada_nombre, total_gen = (
+            ModelReportesJornadas.obtener_resumen_cajas(idjornada)
         )
 
-      txt_ticket = GeneradorReportes.generar_ticket_resumen_cajas(
-          jornada_nombre or self.resumen_jornada_nombre,
-          resumen_cajas,
-          float(total_gen or 0.0),
-          detallado=detallado,
-      )
-      ok, msj = GeneradorReportes.imprimir_con_dialogo(
-          txt_ticket, es_pdf=False
-      )
-      if ok:
-        messagebox.showinfo("Impresión Térmica", msj, parent=self)
-      else:
-        messagebox.showerror("Error", msj, parent=self)
+        if not resumen_rows:
+            messagebox.showwarning(
+                "Atención",
+                "No se encontraron datos de recaudación para esta jornada.",
+                parent=self,
+            )
+            return
+
+        resumen_cajas = []
+        for row in resumen_rows:
+            punto = row[0] if isinstance(row, tuple) else row.get("punto", "Caja")
+            tot_caja = float(
+                (row[1] if isinstance(row, tuple) else row.get("total", 0.0))
+                or 0.0
+            )
+            resumen_cajas.append({
+                "caja": str(punto),
+                "operador": "N/A",
+                "cant_productos": 0,
+                "pagos": {},
+                "total_caja": tot_caja,
+            })
+
+        if detallado:
+            resumen_cajas = self._enriquecer_cajas_con_detalle(
+                idjornada, resumen_cajas
+            )
+
+        txt_ticket = GeneradorReportes.generar_ticket_resumen_cajas(
+            jornada_nombre or self.resumen_jornada_nombre,
+            resumen_cajas,
+            float(total_gen or 0.0),
+            detallado=detallado,
+        )
+        ok, msj = GeneradorReportes.imprimir_con_dialogo(
+            txt_ticket, es_pdf=False
+        )
+        if ok:
+            messagebox.showinfo("Impresión Térmica", msj, parent=self)
+        else:
+            messagebox.showerror("Error", msj, parent=self)
 
     def abrir_modal_imprimir_80mm(self):
+        self.after(10, self._aplicar_icono_a_modal_reciente)
         GeneradorReportes.abrir_modal_dos_opciones(
             parent=self,
             titulo_ventana="Imprimir en 80 mm - TicketsJets",
@@ -525,7 +574,7 @@ class VistaRepoJornadas(tk.Frame):
         self.lbl_det_total.config(text=f"TOTAL FILTRADO: ${self.total_detalle:,.2f}")
 
     def exportar_detalle_pdf(self):
-        if not hasattr(self, 'ventas_detalle_raw') or not self.ventas_detalle_raw:
+        if not hasattr(self, "ventas_detalle_raw") or not self.ventas_detalle_raw:
             messagebox.showwarning("Atención", "Realiza una búsqueda primero para obtener datos a exportar.")
             return
 
@@ -560,7 +609,7 @@ class VistaRepoJornadas(tk.Frame):
 
         ok, msj = GeneradorReportes.generar_pdf_a4(
             "Reporte Detallado de Ventas",
-            getattr(self, 'jornada_det_nombre', 'Todas'),
+            getattr(self, "jornada_det_nombre", "Todas"),
             tabla_pdf,
             cols_pdf,
             self.total_detalle,
@@ -593,15 +642,15 @@ class VistaRepoJornadas(tk.Frame):
         self.canvas.get_tk_widget().pack(fill="both", expand=True)
 
     def actualizar_grafico(self):
-        if not MATPLOTLIB_DISPONIBLE or not hasattr(self, 'ax'):
+        if not MATPLOTLIB_DISPONIBLE or not hasattr(self, "ax"):
             return
 
         self.ax.clear()
         self.ax.set_facecolor("#181825")
 
-        if hasattr(self, 'resumen_datos') and self.resumen_datos:
-            cajas = [r[0] if isinstance(r, tuple) else r['punto'] for r in self.resumen_datos]
-            totales = [r[1] if isinstance(r, tuple) else r['total'] for r in self.resumen_datos]
+        if hasattr(self, "resumen_datos") and self.resumen_datos:
+            cajas = [r[0] if isinstance(r, tuple) else r["punto"] for r in self.resumen_datos]
+            totales = [r[1] if isinstance(r, tuple) else r["total"] for r in self.resumen_datos]
 
             bars = self.ax.bar(cajas, totales, color="#0d6efd")
             self.ax.set_title(
@@ -611,10 +660,10 @@ class VistaRepoJornadas(tk.Frame):
                 fontweight="bold",
             )
             self.ax.tick_params(colors="white", labelsize=8)
-            self.ax.spines['bottom'].set_color('white')
-            self.ax.spines['left'].set_color('white')
-            self.ax.spines['top'].set_visible(False)
-            self.ax.spines['right'].set_visible(False)
+            self.ax.spines["bottom"].set_color("white")
+            self.ax.spines["left"].set_color("white")
+            self.ax.spines["top"].set_visible(False)
+            self.ax.spines["right"].set_visible(False)
 
             for bar in bars:
                 yval = bar.get_height()
@@ -622,9 +671,9 @@ class VistaRepoJornadas(tk.Frame):
                     bar.get_x() + bar.get_width() / 2,
                     yval,
                     f"${yval:,.0f}",
-                    ha='center',
-                    va='bottom',
-                    color='white',
+                    ha="center",
+                    va="bottom",
+                    color="white",
                     fontsize=7,
                 )
 
